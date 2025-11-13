@@ -1,0 +1,58 @@
+@page "/Login"
+
+@inject IUserRepository UserRepository
+@inject UserStateService UserStateService
+@inject NavigationManager navigationManager
+
+<PageTitle>Login</PageTitle>
+<MudContainer Class="d-flex align-center justify-center py-12 px-4">
+    <MudPaper Width="100%" MaxWidth="28rem"
+              Style="padding: 2rem" Elevation="3">
+
+        <MudText Typo="Typo.h5" Align="Align.Center" GutterBottom="true">Entrar na sua conta</MudText>
+
+        <MudTextField @bind-Value="UserLogin" Label="Usuario" Variant="Variant.Outlined" Class="mt-4"/>
+
+        <PasswordInput @bind-Password="@Password"/>
+
+        <MudButton Class="mt-8" Color="Color.Primary" FullWidth="true" Variant="Variant.Filled" OnClick="@OnLoginButtonClick">Entrar</MudButton>
+        @if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <MudText Color="Color.Error">@ErrorMessage</MudText>
+        }
+        
+        <MudText Class="mt-10" Typo="Typo.body2" Align="Align.Center">Não tem uma conta?
+            <MudLink Typo="Typo.body2" Href="/Cadastro">Criar conta</MudLink>
+        </MudText>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private string UserLogin { get; set; }
+    private string Password { get; set; }
+
+    private string ErrorMessage { get; set; } = string.Empty;
+
+
+    protected override void OnInitialized()
+    {
+        if (UserStateService.HasUser)
+            navigationManager.NavigateTo("/");
+        base.OnInitialized();
+    }
+    
+
+    async Task OnLoginButtonClick()
+    {
+        var user = await UserRepository.Login(UserLogin, Password);
+        if (!user.IsError)
+        {
+            ErrorMessage = string.Empty;
+            UserStateService.CurrentUser = user.Value;
+            navigationManager.NavigateTo("/");
+            return;
+        }
+        
+        ErrorMessage = user.ErrorMessage;
+    }
+}

@@ -1,0 +1,69 @@
+@page "/Cadastro"
+
+@inject IUserRepository UserRepository;
+@inject UserStateService UserStateService;
+@inject NavigationManager Nav;
+
+
+<PageTitle>Cadastro</PageTitle>
+@if (!UserStateService.HasUser)
+{
+    <MudContainer Class="d-flex align-center justify-center py-12 px-4">
+        <MudPaper Width="100%" MaxWidth="28rem"
+                  Style="padding: 2rem" Elevation="3">
+
+            <MudText Typo="Typo.h5" Align="Align.Center" GutterBottom="true"> Cadastre sua conta</MudText>
+            <MudTextField @bind-Value="Name" Label="Nome Completo" Variant="Variant.Outlined" Class="mt-4"/>
+            <MudTextField @bind-Value="Email" Label="Email" Variant="Variant.Outlined" Class="mt-4"/>
+            <MudTextField @bind-Value="Address" Label="Endereco" Variant="Variant.Outlined" Class="mt-4"/>
+            <MudTextField @bind-Value="Login" Label="Login" Variant="Variant.Outlined" Class="mt-4"/>
+            <PasswordInput @bind-Password="@Password"/>
+            <MudButton Class="mt-8" Color="Color.Primary" FullWidth="true" Variant="Variant.Filled" OnClick="@RegisterUser">Cadastre-se</MudButton>
+            @if (IsAccountCreated)
+            {
+                <MudText Color="Color.Success">Conta criada com sucesso!</MudText>
+            }
+            @if (!string.IsNullOrEmpty(ErrorMessage))
+            {
+                <MudText Color="Color.Error">@ErrorMessage</MudText>
+            }
+        </MudPaper>
+    </MudContainer>
+}
+else
+{
+    Nav.NavigateTo("/");
+}
+
+@code {
+    private string Email { get; set; }
+    private string Login { get; set; }
+    private string Password { get; set; }
+    private string Name { get; set; }
+    private string Address { get; set; }
+
+    private bool IsAccountCreated { get; set; } = false;
+    private string ErrorMessage { get; set; } = string.Empty;
+    
+    private bool isPasswordVisible;
+    private InputType PasswordInput = InputType.Password;
+    private string PasswordInputIcon = Icons.Material.Filled.VisibilityOff;
+
+    async Task RegisterUser()
+    {
+        var user = await UserRepository.RegisterUser(Name, Email, Login, Password, Address, string.Empty);
+
+        if (!user.IsError)
+        {
+            IsAccountCreated = true;
+            ErrorMessage = string.Empty;
+            UserStateService.CurrentUser = user.Value;
+            Nav.NavigateTo("/");
+            return;
+        }
+
+        IsAccountCreated = false;
+        ErrorMessage = user.ErrorMessage;
+    }
+
+}

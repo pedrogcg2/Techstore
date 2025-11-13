@@ -1,0 +1,139 @@
+@page "/Perfil"
+
+@inject UserStateService UserStateService;
+@inject IUserRepository UserRepository;
+@inject NavigationManager NavigationManager;
+
+<PageTitle>Perfil</PageTitle>
+@if (UserStateService.HasUser)
+{
+    <MudContainer>
+        <MudText Align="Align.Center" Typo="Typo.h2">Minha Conta</MudText>
+        <MudText Align="Align.Center" Typo="Typo.h5">Bem vindo, @UserStateService.CurrentUser.Name!</MudText>
+        <MudCard>
+            <MudCardHeader Class="justify-end">
+                <CardHeaderActions>
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Default" OnClick="ChangeEditEnable"/>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Default" OnClick="OnOpenDialog"/>
+                </CardHeaderActions>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudTextField Variant="Variant.Outlined" Disabled="IsEditEnable" Label="Nome" @bind-Value="Name"/>
+                <PasswordInput @bind-Disabled="IsEditEnable" @bind-Password="@Password"/>
+                <MudTextField Variant="Variant.Outlined" Disabled="IsEditEnable" Label="Email" @bind-Value="Email"/>
+                <MudTextField Variant="Variant.Outlined" Disabled="IsEditEnable" Label="Endereco"
+                              @bind-Value="Address"/>
+                @if (!string.IsNullOrEmpty(ErrorMessage))
+                {
+                    <MudText Color="Color.Error">@ErrorMessage</MudText>
+                }
+            </MudCardContent>
+            <MudCardActions Class="gap-2 justify-end">
+                <MudButton Disabled="IsEditEnable" OnClick="OnCancelButtonClicked" Variant="Variant.Filled"
+                           Icon="@Icons.Material.Filled.ResetTv" Color="Color.Transparent"> Cancelar
+                </MudButton>
+                <MudButton Disabled="IsEditEnable" Variant="Variant.Filled" Icon="@Icons.Material.Filled.Edit"
+                           Style="background-color: #4C4786" @onclick="UpdateUserData"> Salvar
+                </MudButton>
+            </MudCardActions>
+        </MudCard>
+    </MudContainer>
+
+
+    <MudDialog @bind-Visible="IsDeleteDialogVisible">
+        <TitleContent>
+            <MudText Typo="Typo.h6">Deletar Usuario</MudText>
+        </TitleContent>
+        <DialogContent>
+            <p>Deseja realmente deletar seu usuario?</p>
+        </DialogContent>
+        <DialogActions>
+            <MudButton OnClick="OnCloseDialog" Variant="Variant.Filled" Icon="@Icons.Material.Filled.ResetTv"
+                       Color="Color.Transparent"> Cancelar
+            </MudButton>
+            <MudButton Variant="Variant.Filled" Icon="@Icons.Material.Filled.Edit" Style="background-color: #4C4786"
+                       @onclick="OnDeleteUser"> Deletar
+            </MudButton>
+        </DialogActions>
+    </MudDialog>
+}
+else
+{
+    NavigationManager.NavigateTo("/");
+}
+
+@code {
+    private bool IsEditEnable { get; set; } = true;
+
+    private bool IsDeleteDialogVisible { get; set; } = false;
+
+    private string ErrorMessage { get; set; } = string.Empty;
+
+
+    private string Email { get; set; }
+    private string Password { get; set; }
+    private string Name { get; set; }
+    private string Address { get; set; }
+
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        if (!UserStateService.HasUser)
+        {
+            NavigationManager.NavigateTo("/");
+            return;
+        }
+
+        SetUserData();
+    }
+
+    private void OnOpenDialog() => IsDeleteDialogVisible = true;
+    private void OnCloseDialog() => IsDeleteDialogVisible = false;
+
+    private void SetUserData()
+    {
+        if (UserStateService.HasUser)
+        {
+            User currentUser = UserStateService.CurrentUser!;
+            Email = currentUser.Email;
+            Password = currentUser.Password;
+            Name = currentUser.Name;
+            Address = currentUser.Address;
+        }
+    }
+
+    async Task UpdateUserData()
+    {
+        User currentUser = UserStateService.CurrentUser;
+        var userUpdate = await UserRepository.UpdateUser(currentUser.Id, Name, Email, Password, Address, string.Empty);
+        if (!userUpdate.IsError)
+        {
+            UserStateService.CurrentUser = userUpdate.Value;
+            ChangeEditEnable();
+            NavigationManager.Refresh();
+            return;
+        }
+
+        ErrorMessage = userUpdate.ErrorMessage;
+    }
+
+    private void OnCancelButtonClicked()
+    {
+        ChangeEditEnable();
+        SetUserData();
+    }
+
+    private async Task OnDeleteUser()
+    {
+        var deleted = await UserRepository.DeleteUser(UserStateService.CurrentUser.Id);
+        if (!deleted.IsError)
+        {
+            UserStateService.CurrentUser = null;
+            NavigationManager.NavigateTo("/");
+        }
+    }
+
+    private void ChangeEditEnable() => IsEditEnable = !IsEditEnable;
+}

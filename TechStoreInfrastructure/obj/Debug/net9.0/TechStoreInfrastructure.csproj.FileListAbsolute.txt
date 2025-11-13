@@ -1,0 +1,15 @@
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/bin/Debug/net9.0/TechStoreInfrastructure.deps.json
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/bin/Debug/net9.0/TechStoreInfrastructure.dll
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/bin/Debug/net9.0/TechStoreInfrastructure.pdb
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/bin/Debug/net9.0/TechStoreModel.dll
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/bin/Debug/net9.0/TechStoreModel.pdb
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/obj/Debug/net9.0/TechStoreInfrastructure.csproj.AssemblyReference.cache
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/obj/Debug/net9.0/TechStoreInfrastructure.GeneratedMSBuildEditorConfig.editorconfig
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/obj/Debug/net9.0/TechStoreInfrastructure.AssemblyInfoInputs.cache
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/obj/Debug/net9.0/TechStoreInfrastructure.AssemblyInfo.cs
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/obj/Debug/net9.0/TechStoreInfrastructure.csproj.CoreCompileInputs.cache
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/obj/Debug/net9.0/TechStor.9FA7A6D9.Up2Date
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/obj/Debug/net9.0/TechStoreInfrastructure.dll
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/obj/Debug/net9.0/refint/TechStoreInfrastructure.dll
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/obj/Debug/net9.0/TechStoreInfrastructure.pdb
+/home/pedro/Documentos/projetos/TechStore/TechStoreInfrastructure/obj/Debug/net9.0/ref/TechStoreInfrastructure.dll

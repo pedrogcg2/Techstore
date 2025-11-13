@@ -1,0 +1,111 @@
+﻿@using TechStore.Services
+@inherits LayoutComponentBase
+
+@inject UserStateService UserStateService;
+@inject NavigationManager Nav;
+
+<MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode"/>
+<MudPopoverProvider/>
+<MudDialogProvider/>
+<MudSnackbarProvider/>
+<MudLayout>
+    <MudAppBar Elevation="1" Class="d-flex justify-end">
+        <MudButton Variant="Variant.Text" Href="/">TECHSTORE</MudButton>
+        <MudSpacer/>
+        <MudAutocomplete ShrinkLabel Placeholder="Buscar produtos..." @bind-Value="ProductSearchText"
+                         AdornmentIcon="@Icons.Material.Filled.Search"/>
+        <MudSpacer/>
+        <MudItem Class="d-flex flex-row gap-2">
+            <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Outlined.ShoppingCart">@CartText</MudButton>
+            @if (!UserStateService.HasUser)
+            {
+                <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Outlined.Person" Href="Login">
+                    Entrar
+                </MudButton>
+            }
+            else
+            {
+                <MudMenu>
+                    <ActivatorContent>
+                        <MudAvatar>
+                            @UserStateService.CurrentUser.Name.First()
+                        </MudAvatar>
+                    </ActivatorContent>
+                    <ChildContent>
+                        <MudMenuItem Label="Perfil" Href="/Perfil"/>
+                        <MudMenuItem Label="Sair" OnClick="@Logout"/>
+                    </ChildContent>
+                </MudMenu>
+            }
+        </MudItem>
+    </MudAppBar>
+    <MudMainContent Class="pt-16 pa-4">
+        @Body
+    </MudMainContent>
+</MudLayout>
+
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    private readonly bool _isDarkMode = true;
+    private string ProductSearchText { get; set; } = String.Empty;
+    private string CartText => cartProducts.Count > 0 ? $"Carrinho {cartProducts.Count}" : "Carrinho";
+    private static List<string> cartProducts = [];
+    private MudTheme? _theme = null;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        _theme = new()
+        {
+            PaletteDark = _darkPalette,
+            LayoutProperties = new LayoutProperties()
+        };
+    }
+
+    private readonly PaletteDark _darkPalette = new()
+    {
+        Primary = "#7e6fff",
+        Surface = "#1e1e2d",
+        Background = "#1a1a27",
+        BackgroundGray = "#151521",
+        AppbarText = "#92929f",
+        AppbarBackground = "rgba(26,26,39,0.8)",
+        DrawerBackground = "#1a1a27",
+        ActionDefault = "#74718e",
+        ActionDisabled = "#9999994d",
+        ActionDisabledBackground = "#605f6d4d",
+        TextPrimary = "#b2b0bf",
+        TextSecondary = "#92929f",
+        TextDisabled = "#ffffff33",
+        DrawerIcon = "#92929f",
+        DrawerText = "#92929f",
+        GrayLight = "#2a2833",
+        GrayLighter = "#1e1e2d",
+        Info = "#4a86ff",
+        Success = "#3dcb6c",
+        Warning = "#ffb545",
+        Error = "#ff3f5f",
+        LinesDefault = "#33323e",
+        TableLines = "#33323e",
+        Divider = "#292838",
+        OverlayLight = "#1e1e2d80",
+    };
+
+    private void Logout()
+    {
+        if (!UserStateService.HasUser)
+            return;
+        UserStateService.CurrentUser = null;
+        Nav.NavigateTo("/");
+    }
+
+}
+
+

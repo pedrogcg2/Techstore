@@ -1,0 +1,11 @@
+/home/pedro/Documentos/projetos/TechStore/TechStoreModel/bin/Debug/net9.0/TechStoreModel.deps.json
+/home/pedro/Documentos/projetos/TechStore/TechStoreModel/bin/Debug/net9.0/TechStoreModel.dll
+/home/pedro/Documentos/projetos/TechStore/TechStoreModel/bin/Debug/net9.0/TechStoreModel.pdb
+/home/pedro/Documentos/projetos/TechStore/TechStoreModel/obj/Debug/net9.0/TechStoreModel.GeneratedMSBuildEditorConfig.editorconfig
+/home/pedro/Documentos/projetos/TechStore/TechStoreModel/obj/Debug/net9.0/TechStoreModel.AssemblyInfoInputs.cache
+/home/pedro/Documentos/projetos/TechStore/TechStoreModel/obj/Debug/net9.0/TechStoreModel.AssemblyInfo.cs
+/home/pedro/Documentos/projetos/TechStore/TechStoreModel/obj/Debug/net9.0/TechStoreModel.csproj.CoreCompileInputs.cache
+/home/pedro/Documentos/projetos/TechStore/TechStoreModel/obj/Debug/net9.0/TechStoreModel.dll
+/home/pedro/Documentos/projetos/TechStore/TechStoreModel/obj/Debug/net9.0/refint/TechStoreModel.dll
+/home/pedro/Documentos/projetos/TechStore/TechStoreModel/obj/Debug/net9.0/TechStoreModel.pdb
+/home/pedro/Documentos/projetos/TechStore/TechStoreModel/obj/Debug/net9.0/ref/TechStoreModel.dll
