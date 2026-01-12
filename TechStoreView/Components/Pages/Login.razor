@@ -2,6 +2,7 @@
 
 @inject IUserRepository UserRepository
 @inject UserStateService UserStateService
+@inject CartService CartService
 @inject NavigationManager navigationManager
 
 <PageTitle>Login</PageTitle>
@@ -49,6 +50,7 @@
         {
             ErrorMessage = string.Empty;
             UserStateService.CurrentUser = user.Value;
+            await CartService.RefreshCartAsync(); 
             navigationManager.NavigateTo("/");
             return;
         }

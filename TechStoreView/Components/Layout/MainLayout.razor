@@ -123,6 +123,7 @@
         if (!UserStateService.HasUser)
             return;
         UserStateService.CurrentUser = null;
+        _ = CartService.RefreshCartAsync(); // Refresh cart for guest user
         Nav.NavigateTo("/");
     }
 

@@ -7,24 +7,44 @@ namespace TechStore.Services;
 public class CartService
 {
     private readonly IJSRuntime _jsRuntime;
+    private readonly UserStateService _userStateService;
     private List<CartItem> _cartItems = new();
-    private const string CartCookieName = "techstore_cart";
+    private const string CartCookiePrefix = "techstore_cart";
     private bool _initialized = false;
+    private int? _currentUserId = null;
 
     public event Action? OnCartChanged;
 
-    public CartService(IJSRuntime jsRuntime)
+    public CartService(IJSRuntime jsRuntime, UserStateService userStateService)
     {
         _jsRuntime = jsRuntime;
+        _userStateService = userStateService;
+    }
+
+    private string GetCartCookieName()
+    {
+        var userId = _userStateService.CurrentUser?.Id ?? 0;
+        return $"{CartCookiePrefix}_{userId}";
     }
 
     public async Task InitializeAsync()
     {
+        var currentUserId = _userStateService.CurrentUser?.Id ?? 0;
+        
+        // Re-initialize if user changed
+        if (_initialized && _currentUserId != currentUserId)
+        {
+            _initialized = false;
+            _cartItems = new();
+        }
+
         if (_initialized) return;
+
+        _currentUserId = currentUserId;
 
         try
         {
-            var cartJson = await _jsRuntime.InvokeAsync<string>("localStorage.getItem", CartCookieName);
+            var cartJson = await _jsRuntime.InvokeAsync<string>("localStorage.getItem", GetCartCookieName());
             if (!string.IsNullOrEmpty(cartJson))
             {
                 _cartItems = JsonSerializer.Deserialize<List<CartItem>>(cartJson) ?? new();
@@ -36,6 +56,13 @@ public class CartService
         }
 
         _initialized = true;
+    }
+
+    public async Task RefreshCartAsync()
+    {
+        _initialized = false;
+        await InitializeAsync();
+        OnCartChanged?.Invoke();
     }
 
     public async Task AddToCartAsync(Product product, int quantity = 1)
@@ -128,7 +155,7 @@ public class CartService
         try
         {
             var cartJson = JsonSerializer.Serialize(_cartItems);
-            await _jsRuntime.InvokeVoidAsync("localStorage.setItem", CartCookieName, cartJson);
+            await _jsRuntime.InvokeVoidAsync("localStorage.setItem", GetCartCookieName(), cartJson);
         }
         catch
         {
