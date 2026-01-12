@@ -2,6 +2,7 @@
 @inherits LayoutComponentBase
 
 @inject UserStateService UserStateService;
+@inject CartService CartService;
 @inject NavigationManager Nav;
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode"/>
@@ -16,7 +17,7 @@
                          AdornmentIcon="@Icons.Material.Filled.Search"/>
         <MudSpacer/>
         <MudItem Class="d-flex flex-row gap-2">
-            <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Outlined.ShoppingCart">@CartText</MudButton>
+            <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Outlined.ShoppingCart" Href="/Carrinho">@CartText</MudButton>
             @if (!UserStateService.HasUser)
             {
                 <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Outlined.Person" Href="Login">
@@ -54,11 +55,11 @@
 @code {
     private readonly bool _isDarkMode = true;
     private string ProductSearchText { get; set; } = String.Empty;
-    private string CartText => cartProducts.Count > 0 ? $"Carrinho {cartProducts.Count}" : "Carrinho";
-    private static List<string> cartProducts = [];
+    private string CartText => $"Carrinho {_cartCount}";
+    private int _cartCount = 0;
     private MudTheme? _theme = null;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         base.OnInitialized();
 
@@ -67,6 +68,25 @@
             PaletteDark = _darkPalette,
             LayoutProperties = new LayoutProperties()
         };
+
+        CartService.OnCartChanged += OnCartChanged;
+        await UpdateCartCount();
+    }
+
+    private async void OnCartChanged()
+    {
+        await UpdateCartCount();
+        StateHasChanged();
+    }
+
+    private async Task UpdateCartCount()
+    {
+        _cartCount = await CartService.GetCartCountAsync();
+    }
+
+    public void Dispose()
+    {
+        CartService.OnCartChanged -= OnCartChanged;
     }
 
     private readonly PaletteDark _darkPalette = new()

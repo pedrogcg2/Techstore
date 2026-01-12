@@ -15,6 +15,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddDbContext(builder.Configuration);
 builder.Services.AddRepositories();
 builder.Services.AddSingleton<UserStateService>();
+builder.Services.AddScoped<CartService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

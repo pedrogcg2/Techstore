@@ -1,7 +1,11 @@
 @page "/Perfil"
+@using TechStoreModel.Models.Products
+@using TechStoreModel.Models.Categories.cs
 
 @inject UserStateService UserStateService;
 @inject IUserRepository UserRepository;
+@inject IProductRepository ProductRepository;
+@inject ICategoryRepository CategoryRepository;
 @inject NavigationManager NavigationManager;
 
 <PageTitle>Perfil</PageTitle>
@@ -10,33 +14,102 @@
     <MudContainer>
         <MudText Align="Align.Center" Typo="Typo.h2">Minha Conta</MudText>
         <MudText Align="Align.Center" Typo="Typo.h5">Bem vindo, @UserStateService.CurrentUser.Name!</MudText>
-        <MudCard>
-            <MudCardHeader Class="justify-end">
-                <CardHeaderActions>
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Default" OnClick="ChangeEditEnable"/>
-                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Default" OnClick="OnOpenDialog"/>
-                </CardHeaderActions>
-            </MudCardHeader>
-            <MudCardContent>
-                <MudTextField Variant="Variant.Outlined" Disabled="IsEditEnable" Label="Nome" @bind-Value="Name"/>
-                <PasswordInput @bind-Disabled="IsEditEnable" @bind-Password="@Password"/>
-                <MudTextField Variant="Variant.Outlined" Disabled="IsEditEnable" Label="Email" @bind-Value="Email"/>
-                <MudTextField Variant="Variant.Outlined" Disabled="IsEditEnable" Label="Endereco"
-                              @bind-Value="Address"/>
-                @if (!string.IsNullOrEmpty(ErrorMessage))
-                {
-                    <MudText Color="Color.Error">@ErrorMessage</MudText>
-                }
-            </MudCardContent>
-            <MudCardActions Class="gap-2 justify-end">
-                <MudButton Disabled="IsEditEnable" OnClick="OnCancelButtonClicked" Variant="Variant.Filled"
-                           Icon="@Icons.Material.Filled.ResetTv" Color="Color.Transparent"> Cancelar
-                </MudButton>
-                <MudButton Disabled="IsEditEnable" Variant="Variant.Filled" Icon="@Icons.Material.Filled.Edit"
-                           Style="background-color: #4C4786" @onclick="UpdateUserData"> Salvar
-                </MudButton>
-            </MudCardActions>
-        </MudCard>
+        
+        <MudTabs Elevation="2" Rounded="true" ApplyEffectsToContainer="true" PanelClass="pa-6" Class="mt-4" Centered="true">
+            <MudTabPanel Text="Dados Pessoais">
+                <MudCard>
+                    <MudCardHeader Class="justify-end">
+                        <CardHeaderActions>
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Default" OnClick="ChangeEditEnable"/>
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Default" OnClick="OnOpenDialog"/>
+                        </CardHeaderActions>
+                    </MudCardHeader>
+                    <MudCardContent>
+                        <MudTextField Variant="Variant.Outlined" Disabled="IsEditEnable" Label="Nome" @bind-Value="Name"/>
+                        <PasswordInput @bind-Disabled="IsEditEnable" @bind-Password="@Password"/>
+                        <MudTextField Variant="Variant.Outlined" Disabled="IsEditEnable" Label="Email" @bind-Value="Email"/>
+                        <MudTextField Variant="Variant.Outlined" Disabled="IsEditEnable" Label="Endereco"
+                                      @bind-Value="Address"/>
+                        @if (!string.IsNullOrEmpty(ErrorMessage))
+                        {
+                            <MudText Color="Color.Error">@ErrorMessage</MudText>
+                        }
+                    </MudCardContent>
+                    <MudCardActions Class="gap-2 justify-end">
+                        <MudButton Disabled="IsEditEnable" OnClick="OnCancelButtonClicked" Variant="Variant.Filled"
+                                   Icon="@Icons.Material.Filled.ResetTv" Color="Color.Transparent"> Cancelar
+                        </MudButton>
+                        <MudButton Disabled="IsEditEnable" Variant="Variant.Filled" Icon="@Icons.Material.Filled.Edit"
+                                   Style="background-color: #4C4786" @onclick="UpdateUserData"> Salvar
+                        </MudButton>
+                    </MudCardActions>
+                </MudCard>
+            </MudTabPanel>
+
+            @if (UserStateService.CurrentUser.IsAdmin)
+            {
+                <MudTabPanel Text="Gerenciar Produtos" OnClick="LoadProducts">
+                    <MudTable Items="@Products" Hover="true" Breakpoint="Breakpoint.Sm" Loading="@_loadingProducts" LoadingProgressColor="Color.Info">
+                        <ToolBarContent>
+                            <MudText Typo="Typo.h6">Produtos</MudText>
+                            <MudSpacer />
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenAddProductDialog">Adicionar Produto</MudButton>
+                        </ToolBarContent>
+                        <HeaderContent>
+                            <MudTh>Id</MudTh>
+                            <MudTh>Imagem</MudTh>
+                            <MudTh>Nome</MudTh>
+                            <MudTh>Marca</MudTh>
+                            <MudTh>Preço</MudTh>
+                            <MudTh>Estoque</MudTh>
+                            <MudTh>Categoria</MudTh>
+                            <MudTh>Ações</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Id">@context.Id</MudTd>
+                            <MudTd DataLabel="Imagem">
+                                @if (!string.IsNullOrEmpty(context.Picture))
+                                {
+                                    <MudImage Src="@context.Picture" Height="50" />
+                                }
+                            </MudTd>
+                            <MudTd DataLabel="Nome">@context.Name</MudTd>
+                            <MudTd DataLabel="Marca">@context.Brand</MudTd>
+                            <MudTd DataLabel="Preço">@context.Price.ToString("C")</MudTd>
+                            <MudTd DataLabel="Estoque">@context.Stock</MudTd>
+                            <MudTd DataLabel="Categoria">@context.Category?.Name</MudTd>
+                            <MudTd DataLabel="Ações">
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" OnClick="@(() => OpenEditProductDialog(context))" />
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeleteProduct(context))" />
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </MudTabPanel>
+
+                <MudTabPanel Text="Gerenciar Categorias" OnClick="LoadCategories">
+                    <MudTable Items="@Categories" Hover="true" Breakpoint="Breakpoint.Sm" Loading="@_loadingCategories" LoadingProgressColor="Color.Info">
+                        <ToolBarContent>
+                            <MudText Typo="Typo.h6">Categorias</MudText>
+                            <MudSpacer />
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenAddCategoryDialog">Adicionar Categoria</MudButton>
+                        </ToolBarContent>
+                        <HeaderContent>
+                            <MudTh>Id</MudTh>
+                            <MudTh>Nome</MudTh>
+                            <MudTh>Ações</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Id">@context.Id</MudTd>
+                            <MudTd DataLabel="Nome">@context.Name</MudTd>
+                            <MudTd DataLabel="Ações">
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" OnClick="@(() => OpenEditCategoryDialog(context))" />
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeleteCategory(context))" />
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </MudTabPanel>
+            }
+        </MudTabs>
     </MudContainer>
 
 
@@ -56,6 +129,46 @@
             </MudButton>
         </DialogActions>
     </MudDialog>
+
+    @if (UserStateService.CurrentUser.IsAdmin)
+    {
+        <MudDialog @bind-Visible="IsProductDialogVisible">
+            <TitleContent>
+                <MudText Typo="Typo.h6">@(IsEditProduct ? "Editar Produto" : "Adicionar Produto")</MudText>
+            </TitleContent>
+            <DialogContent>
+                <MudTextField Label="Nome" @bind-Value="CurrentProductModel.Name" />
+                <MudTextField Label="Descrição" @bind-Value="CurrentProductModel.Description" Lines="3" />
+                <MudTextField Label="Marca" @bind-Value="CurrentProductModel.Brand" />
+                <MudTextField Label="URL da Imagem" @bind-Value="CurrentProductModel.Picture" />
+                <MudNumericField Label="Preço" @bind-Value="CurrentProductModel.Price" Format="N2" />
+                <MudNumericField Label="Estoque" @bind-Value="CurrentProductModel.Stock" />
+                <MudSelect Label="Categoria" @bind-Value="CurrentProductModel.CategoryId">
+                    @foreach (var category in Categories)
+                    {
+                        <MudSelectItem Value="@category.Id">@category.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            </DialogContent>
+            <DialogActions>
+                <MudButton OnClick="CloseProductDialog" Color="Color.Secondary">Cancelar</MudButton>
+                <MudButton Disabled="!CanSaveProduct" OnClick="SaveProduct" Color="Color.Primary">Salvar</MudButton>
+            </DialogActions>
+        </MudDialog>
+
+        <MudDialog @bind-Visible="IsCategoryDialogVisible">
+            <TitleContent>
+                <MudText Typo="Typo.h6">@(IsEditCategory ? "Editar Categoria" : "Adicionar Categoria")</MudText>
+            </TitleContent>
+            <DialogContent>
+                <MudTextField Label="Nome" @bind-Value="CurrentCategoryModel.Name" />
+            </DialogContent>
+            <DialogActions>
+                <MudButton OnClick="CloseCategoryDialog" Color="Color.Secondary">Cancelar</MudButton>
+                <MudButton OnClick="SaveCategory" Color="Color.Primary">Salvar</MudButton>
+            </DialogActions>
+        </MudDialog>
+    }
 }
 else
 {
@@ -69,24 +182,43 @@ else
 
     private string ErrorMessage { get; set; } = string.Empty;
 
+    private bool CanSaveProduct => !string.IsNullOrEmpty(CurrentProductModel.Name)
+                                   && !string.IsNullOrEmpty(CurrentProductModel.Description)
+                                   && !string.IsNullOrEmpty(CurrentProductModel.Brand)
+                                   && CurrentProductModel.Price > 0
+                                   && CurrentProductModel.CategoryId != default;
 
     private string Email { get; set; }
     private string Password { get; set; }
     private string Name { get; set; }
     private string Address { get; set; }
 
+    // Admin properties
+    private List<Product> Products = new();
+    private List<Category> Categories = new();
+    private bool _loadingProducts = false;
+    private bool _loadingCategories = false;
 
-    protected override void OnInitialized()
+    private bool IsProductDialogVisible;
+    private bool IsEditProduct;
+    private ProductModel CurrentProductModel = new();
+    
+    private bool IsCategoryDialogVisible;
+    private bool IsEditCategory;
+    private CategoryModel CurrentCategoryModel = new();
+
+
+    protected override async Task OnInitializedAsync()
     {
-        base.OnInitialized();
-
+        base.OnInitializedAsync();
+        await Task.WhenAll(LoadProducts(), LoadCategories());
         if (!UserStateService.HasUser)
         {
             NavigationManager.NavigateTo("/");
             return;
         }
-
         SetUserData();
+
     }
 
     private void OnOpenDialog() => IsDeleteDialogVisible = true;
@@ -136,4 +268,128 @@ else
     }
 
     private void ChangeEditEnable() => IsEditEnable = !IsEditEnable;
+
+    private async Task LoadProducts()
+    {
+        _loadingProducts = true;
+        Products = await ProductRepository.GetAll();
+        _loadingProducts = false;
+    }
+
+    private async Task LoadCategories()
+    {
+        _loadingCategories = true;
+        Categories = await CategoryRepository.GetAll();
+        _loadingCategories = false;
+    }
+
+    private void OpenAddProductDialog()
+    {
+        CurrentProductModel = new ProductModel();
+        IsEditProduct = false;
+        IsProductDialogVisible = true;
+    }
+
+    private void OpenEditProductDialog(Product product)
+    {
+        CurrentProductModel = new ProductModel
+        {
+            Id = product.Id,
+            Name = product.Name,
+            Description = product.Description,
+            Picture = product.Picture,
+            Brand = product.Brand,
+            Stock = product.Stock,
+            Price = product.Price,
+            CategoryId = product.CategoryId
+        };
+        IsEditProduct = true;
+        IsProductDialogVisible = true;
+    }
+
+    private void CloseProductDialog() => IsProductDialogVisible = false;
+
+    private async Task SaveProduct()
+    {
+        if (IsEditProduct)
+        {
+            var product = new Product(CurrentProductModel.Id, CurrentProductModel.Name, CurrentProductModel.Description, CurrentProductModel.Picture, CurrentProductModel.Brand, CurrentProductModel.Stock, CurrentProductModel.Price, CurrentProductModel.CategoryId);
+            await ProductRepository.Update(product);
+        }
+        else
+        {
+            var product = new Product(CurrentProductModel.Name, CurrentProductModel.Brand, CurrentProductModel.Price, CurrentProductModel.Stock, CurrentProductModel.Picture, CurrentProductModel.Description, CurrentProductModel.CategoryId);
+            var result = await ProductRepository.Create(product);
+        }
+
+        await LoadProducts();
+        IsProductDialogVisible = false;
+    }
+
+    private async Task DeleteProduct(Product product)
+    {
+        var isDeleted = await ProductRepository.Delete(product.Id);
+        if (isDeleted)
+            Products.Remove(product);
+    }
+
+    private void OpenAddCategoryDialog()
+    {
+        CurrentCategoryModel = new CategoryModel();
+        IsEditCategory = false;
+        IsCategoryDialogVisible = true;
+    }
+
+    private void OpenEditCategoryDialog(Category category)
+    {
+        CurrentCategoryModel = new CategoryModel
+        {
+            Id = category.Id,
+            Name = category.Name
+        };
+        IsEditCategory = true;
+        IsCategoryDialogVisible = true;
+    }
+
+    private void CloseCategoryDialog() => IsCategoryDialogVisible = false;
+
+    private async Task SaveCategory()
+    {
+        if (IsEditCategory)
+        {
+            var category = new Category(CurrentCategoryModel.Id, CurrentCategoryModel.Name);
+            await CategoryRepository.Update(category);
+        }
+        else
+        {
+            var category = new Category(0, CurrentCategoryModel.Name);
+            await CategoryRepository.Create(category);
+        }
+        IsCategoryDialogVisible = false;
+        await LoadCategories();
+    }
+
+    private async Task DeleteCategory(Category category)
+    {
+        await CategoryRepository.Delete(category.Id);
+        await LoadCategories();
+    }
+
+    public class ProductModel
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public string Description { get; set; } = "";
+        public string Picture { get; set; } = "";
+        public string Brand { get; set; } = "";
+        public uint Stock { get; set; }
+        public decimal Price { get; set; }
+        public int CategoryId { get; set; }
+    }
+
+    public class CategoryModel
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+    }
 }

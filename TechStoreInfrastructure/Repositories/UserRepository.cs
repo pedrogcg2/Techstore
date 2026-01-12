@@ -17,6 +17,26 @@ public class UserRepository : IUserRepository
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
 
+        if (string.IsNullOrEmpty(name))
+        {
+            return Result<User>.Failure("O nome nao pode ser vazio!");
+        }
+
+        if (string.IsNullOrEmpty(email))
+        {
+            return Result<User>.Failure("Email nao pode ser vazio!");   
+        }
+
+        if (string.IsNullOrEmpty(login))
+        {
+            return Result<User>.Failure("Login nao pode ser vazio!");
+        }
+
+        if (string.IsNullOrEmpty(password))
+        {
+            return Result<User>.Failure("Password nao pode ser vazio!");
+        }
+        
         if (await dbContext.Users.AnyAsync(x => x.Email == email || x.Login == login))
             return Result<User>.Failure("Ja existe um usuario com este email ou login cadastrado!");
         

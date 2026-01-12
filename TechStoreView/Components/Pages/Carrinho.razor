@@ -1,0 +1,162 @@
+@page "/Carrinho"
+@using TechStore.Services
+@using TechStoreModel.Models.Purchases
+@inject CartService CartService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+@inject UserStateService UserStateService
+@inject IPurchaseRepository PurchaseRepository
+
+<PageTitle>Carrinho</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+    <MudText Typo="Typo.h3" Class="mb-4">Meu Carrinho</MudText>
+
+    @if (_cartItems == null || !_cartItems.Any())
+    {
+        <MudPaper Class="pa-8 text-center">
+            <MudIcon Icon="@Icons.Material.Outlined.ShoppingCart" Size="Size.Large" Class="mb-4" />
+            <MudText Typo="Typo.h5" Class="mb-2">Seu carrinho está vazio</MudText>
+            <MudText Typo="Typo.body1" Color="Color.Secondary" Class="mb-4">Adicione produtos para continuar comprando</MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/">Ir às Compras</MudButton>
+        </MudPaper>
+    }
+    else
+    {
+        <MudGrid>
+            <MudItem xs="12" md="8">
+                @foreach (var item in _cartItems)
+                {
+                    <MudCard Class="mb-3">
+                        <MudCardContent>
+                            <MudGrid>
+                                <MudItem xs="3">
+                                    <MudImage Src="@item.ProductPicture" Alt="@item.ProductName" Height="100" ObjectFit="ObjectFit.Cover" />
+                                </MudItem>
+                                <MudItem xs="9">
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">@item.ProductBrand</MudText>
+                                    <MudText Typo="Typo.h6" Class="mb-2">@item.ProductName</MudText>
+                                    <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-2">R$ @item.ProductPrice.ToString("F2")</MudText>
+                                    
+                                    <div class="d-flex align-center gap-2">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Remove" Size="Size.Small" 
+                                                       OnClick="@(() => UpdateQuantity(item.ProductId, item.Quantity - 1))" />
+                                        <MudText Typo="Typo.body1">@item.Quantity</MudText>
+                                        <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small" 
+                                                       OnClick="@(() => UpdateQuantity(item.ProductId, item.Quantity + 1))" />
+                                        <MudSpacer />
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" 
+                                                       OnClick="@(() => RemoveItem(item.ProductId))" />
+                                    </div>
+                                </MudItem>
+                            </MudGrid>
+                        </MudCardContent>
+                    </MudCard>
+                }
+            </MudItem>
+
+            <MudItem xs="12" md="4">
+                <MudCard>
+                    <MudCardContent>
+                        <MudText Typo="Typo.h5" Class="mb-4">Resumo do Pedido</MudText>
+                        
+                        <div class="d-flex justify-space-between mb-2">
+                            <MudText Typo="Typo.body1">Subtotal:</MudText>
+                            <MudText Typo="Typo.body1">R$ @_cartTotal.ToString("F2")</MudText>
+                        </div>
+                        
+                        <div class="d-flex justify-space-between mb-2">
+                            <MudText Typo="Typo.body1">Frete:</MudText>
+                            <MudText Typo="Typo.body1" Color="Color.Success">Grátis</MudText>
+                        </div>
+                        
+                        <MudDivider Class="my-3" />
+                        
+                        <div class="d-flex justify-space-between mb-4">
+                            <MudText Typo="Typo.h6">Total:</MudText>
+                            <MudText Typo="Typo.h6" Color="Color.Primary">R$ @_cartTotal.ToString("F2")</MudText>
+                        </div>
+                        
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" 
+                                   OnClick="FinalizePurchase" Class="mb-2">
+                            Finalizar Compra
+                        </MudButton>
+                        
+                        <MudButton Variant="Variant.Outlined" FullWidth="true" Href="/">
+                            Continuar Comprando
+                        </MudButton>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
+    }
+</MudContainer>
+
+@code {
+    private List<CartItem> _cartItems = new();
+    private decimal _cartTotal = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCart();
+        CartService.OnCartChanged += OnCartChanged;
+    }
+
+    private async void OnCartChanged()
+    {
+        await LoadCart();
+        StateHasChanged();
+    }
+
+    private async Task LoadCart()
+    {
+        _cartItems = await CartService.GetCartItemsAsync();
+        _cartTotal = await CartService.GetCartTotalAsync();
+    }
+
+    private async Task UpdateQuantity(int productId, int newQuantity)
+    {
+        await CartService.UpdateQuantityAsync(productId, newQuantity);
+        await LoadCart();
+    }
+
+    private async Task RemoveItem(int productId)
+    {
+        await CartService.RemoveFromCartAsync(productId);
+        Snackbar.Add("Produto removido do carrinho", Severity.Info);
+        await LoadCart();
+    }
+
+    private async Task FinalizePurchase()
+    {
+        if (!UserStateService.HasUser)
+        {
+            Snackbar.Add("Por favor, faça login para finalizar a compra.", Severity.Warning);
+            return;
+        }
+
+        if (_cartItems.Any())
+        {
+            List<Purchase> purchases = new();
+            DateTime purchaseDate = DateTime.UtcNow;
+            foreach (var item in _cartItems)
+            {
+                purchases.Add(new Purchase(item.ProductId, 
+                    UserStateService.CurrentUser.Id, 
+                    purchaseDate, 
+                    item.ProductPrice, 
+                    item.Quantity));   
+            }
+
+            await PurchaseRepository.AddPurchasesAsync(purchases);
+            await CartService.ClearCartAsync();
+            Snackbar.Add("Compra finalizada com sucesso!", Severity.Success);
+            NavigationManager.NavigateTo("/");
+        }
+    }
+
+    public void Dispose()
+    {
+        CartService.OnCartChanged -= OnCartChanged;
+    }
+}

@@ -1,6 +1,10 @@
 ﻿@page "/"
-@using TechStoreModel.Models.Product
-
+@using TechStoreModel.Models.Categories.cs
+@using TechStoreModel.Models.Products
+@inject IProductRepository ProductRepository
+@inject ICategoryRepository CategoryRepository
+@inject CartService CartService
+@inject ISnackbar Snackbar
 <PageTitle>Home</PageTitle>
 
 
@@ -11,36 +15,34 @@
         <MudText Typo="Typo.subtitle1" Align="Align.Center" Color="Color.Secondary">Os melhores componentes para o seu PC</MudText>
     </MudPaper>
 
-    <MudChipSet  T="string" All="true" Class="mb-5" Filter="true">
-        <MudChip T="string" Text="Todas" Default="true" />
-        <MudChip  T="string" Text="Processadores" />
-        <MudChip  T="string" Text="Placas de Vídeo" />
-        <MudChip  T="string" Text="Memórias RAM" />
-        <MudChip   T="string" Text="Placas-Mãe" />
-        <MudChip  T="string" Text="SSDs" />
-        <MudChip  T="string" Text="Gabinetes" />
-        <MudChip  T="string" Text="Fontes" />
-        <MudChip  T="string" Text="Periféricos" />
+    <MudChipSet  T="int" All="true" Class="mb-5" Filter="true" @bind-SelectedValue="CurrentProductFilter">
+        <MudChip T="int" Text="Todas" Default="true"  Value="0"/>
+        @foreach (Category category in Categories)
+        {
+            <MudChip T="int" Text="@category.Name" Value="@category.Id" />
+        }
     </MudChipSet>
 
     <MudGrid Spacing="3">
         @foreach (Product product in Products)
         {
+            if (CurrentProductFilter > 0 && CurrentProductFilter != product.CategoryId)
+                continue;
             <MudItem xs="12" sm="6" md="4">
                 <MudCard>
-                    <MudCardMedia Image=@product.Picture Height="250" />
+                    <MudCardMedia Image=@product.Picture Height="250"/>
                     <MudCardContent>
                         <MudText Typo="Typo.caption">@product.Brand</MudText>
                         <MudText Typo="Typo.h6" Class="mb-2">@product.Name</MudText>
+                        <MudText Typo="Typo.body2" Class="mb-2">@product.Description</MudText>
                         <MudText Typo="Typo.h5" Color="Color.Surface" Class="mb-1">R$ @product.Price</MudText>
                         <MudText Typo="Typo.body2">Em estoque: @product.Stock</MudText>
                     </MudCardContent>
                     <MudCardActions>
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true">Adicionar</MudButton>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="@(() => AddToCart(product))">Adicionar</MudButton>
                     </MudCardActions>
                 </MudCard>
             </MudItem>
-
         }
     </MudGrid>
 
@@ -48,22 +50,30 @@
 
 @code {
 
-    private List<Product> Products = new List<Product>();
-
-    protected override void OnInitialized()
+    private List<Product> Products = new();
+    private List<Category> Categories = new();
+    protected async override Task OnInitializedAsync()
     {
-        for (int i = 0; i < 8; i++)
-        {
-            var product = new Product(name: "Placa de Vídeo RTX 4060 Ti", 
-                brand: "NVIDIA", 
-                price: 2889.99m, 
-                stock: 10, 
-                picture: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBGgoOky9YavUbotToQaPI2VL2cH6yJovcaZeaUtdIxIKOcembohbNfFY&s", 
-                description: "");
-            
-            Products.Add(product);
-        }
-        base.OnInitialized();
+        await Task.WhenAll(LoadProducts(), LoadCategories());
+        CurrentProductFilter = 0;
+        await base.OnInitializedAsync();
+    }
+    
+    protected async Task LoadProducts()
+    {
+        Products = await ProductRepository.GetAll();
     }
 
+    protected async Task LoadCategories()
+    {
+        Categories = await CategoryRepository.GetAll();
+    }
+
+    protected int CurrentProductFilter { get; set; }
+
+    private async Task AddToCart(Product product)
+    {
+        await CartService.AddToCartAsync(product);
+        Snackbar.Add($"{product.Name} adicionado ao carrinho!", Severity.Success);
+    }
 }
