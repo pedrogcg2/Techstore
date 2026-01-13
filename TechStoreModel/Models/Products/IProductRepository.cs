@@ -7,4 +7,5 @@ public interface IProductRepository
     Task<Product> Create(Product product);
     Task<Product> Update(Product product);
     Task<bool> Delete(int id);
+    Task<List<Product>> GetMissingStockProducts();
 }

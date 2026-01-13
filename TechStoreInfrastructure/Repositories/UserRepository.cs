@@ -104,4 +104,11 @@ public class UserRepository : IUserRepository
         await dbContext.SaveChangesAsync();
         return Result.Success();
     }
+
+    public async Task<List<User>> GetAll()
+    {
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var users = await dbContext.Users.ToListAsync();
+        return users;
+    }
 }

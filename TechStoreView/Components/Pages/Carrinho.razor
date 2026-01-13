@@ -1,11 +1,13 @@
 @page "/Carrinho"
 @using TechStore.Services
 @using TechStoreModel.Models.Purchases
+@using TechStoreModel.Models.Products
 @inject CartService CartService
 @inject NavigationManager NavigationManager
 @inject ISnackbar Snackbar
 @inject UserStateService UserStateService
 @inject IPurchaseRepository PurchaseRepository
+@inject IProductRepository ProductRepository
 
 <PageTitle>Carrinho</PageTitle>
 
@@ -116,7 +118,18 @@
 
     private async Task UpdateQuantity(int productId, int newQuantity)
     {
-        await CartService.UpdateQuantityAsync(productId, newQuantity);
+        var product = await ProductRepository.GetById(productId);
+        if (product == null)
+        {
+            Snackbar.Add("Produto não encontrado!", Severity.Error);
+            return;
+        }
+        
+        var success = await CartService.UpdateQuantityAsync(productId, newQuantity, product.Stock);
+        if (!success)
+        {
+            Snackbar.Add($"Estoque disponível: {product.Stock} unidades", Severity.Warning);
+        }
         await LoadCart();
     }
 
@@ -137,6 +150,23 @@
 
         if (_cartItems.Any())
         {
+
+            foreach (var item in _cartItems)
+            {
+                var product = await ProductRepository.GetById(item.ProductId);
+                if (product == null)
+                {
+                    Snackbar.Add($"Produto {item.ProductName} não encontrado!", Severity.Error);
+                    return;
+                }
+                
+                if (product.Stock < item.Quantity)
+                {
+                    Snackbar.Add($"Estoque insuficiente para {product.Name}. Disponível: {product.Stock}", Severity.Error);
+                    return;
+                }
+            }
+            
             List<Purchase> purchases = new();
             DateTime purchaseDate = DateTime.UtcNow;
             foreach (var item in _cartItems)
@@ -149,6 +179,17 @@
             }
 
             await PurchaseRepository.AddPurchasesAsync(purchases);
+            
+            foreach (var item in _cartItems)
+            {
+                var product = await ProductRepository.GetById(item.ProductId);
+                if (product != null)
+                {
+                    product.Stock -= (uint)item.Quantity;
+                    await ProductRepository.Update(product);
+                }
+            }
+            
             await CartService.ClearCartAsync();
             Snackbar.Add("Compra finalizada com sucesso!", Severity.Success);
             NavigationManager.NavigateTo("/");

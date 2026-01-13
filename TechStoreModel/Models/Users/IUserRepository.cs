@@ -11,4 +11,6 @@ public interface IUserRepository
     Task<Result<User>> UpdateUser(int id, string name, string email, string password, string address, string profilePicture);
     
     Task<Result> DeleteUser(int id);
+    
+    Task<List<User>> GetAll();
 }

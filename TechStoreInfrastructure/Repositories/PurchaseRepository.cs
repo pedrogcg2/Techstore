@@ -66,6 +66,45 @@ public class PurchaseRepository : IPurchaseRepository
         await using var context = await _dbContextFactory.CreateDbContextAsync();
         context.Set<Purchase>().AddRange(purchases);
         await context.SaveChangesAsync();
-        return purchases;   
+        return purchases;
+    }
+
+    public async Task<List<PurchasesByUserReport>> GetPurchasesByUserReport(DateTime startDate, DateTime endDate)
+    {
+        startDate = DateTime.SpecifyKind(startDate, DateTimeKind.Utc);  
+        endDate = DateTime.SpecifyKind(endDate, DateTimeKind.Utc);  
+        await using var context = await _dbContextFactory.CreateDbContextAsync();
+        return await context.Set<Purchase>()
+            .Where(p => p.PurchaseDate >= startDate && p.PurchaseDate <= endDate)
+            .Join(context.Users,
+                purchase => purchase.UserId,
+                user => user.Id,
+                (purchase, user) => new { purchase, user })
+            .GroupBy(x => new { x.user.Id, x.user.Name })
+            .Select(g => new PurchasesByUserReport
+            {
+                UserId = g.Key.Id,
+                UserName = g.Key.Name,
+                PurchaseCount = g.Count()
+            })
+            .OrderByDescending(r => r.PurchaseCount)
+            .ToListAsync();
+    }
+
+    public async Task<List<PurchasesByDateReport>> GetPurchasesByDateReport(DateTime startDate, DateTime endDate)
+    {
+        startDate = DateTime.SpecifyKind(startDate, DateTimeKind.Utc);  
+        endDate = DateTime.SpecifyKind(endDate, DateTimeKind.Utc); 
+        await using var context = await _dbContextFactory.CreateDbContextAsync();
+        return await context.Set<Purchase>()
+            .Where(p => p.PurchaseDate >= startDate && p.PurchaseDate <= endDate)
+            .GroupBy(p => p.PurchaseDate.Date)
+            .Select(g => new PurchasesByDateReport
+            {
+                Date = g.Key,
+                TotalValue = g.Sum(p => p.Price * p.Quantity)
+            })
+            .OrderBy(r => r.Date)
+            .ToListAsync();
     }
 }

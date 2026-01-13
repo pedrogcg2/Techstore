@@ -65,17 +65,24 @@ public class CartService
         OnCartChanged?.Invoke();
     }
 
-    public async Task AddToCartAsync(Product product, int quantity = 1)
+    public async Task<bool> AddToCartAsync(Product product, int quantity = 1)
     {
         await InitializeAsync();
 
         var existingItem = _cartItems.FirstOrDefault(i => i.ProductId == product.Id);
         if (existingItem != null)
         {
-            existingItem.Quantity += quantity;
+            if (existingItem.Quantity + quantity > product.Stock)
+            {
+                return false;
+            }
         }
         else
         {
+            if (quantity > product.Stock)
+            {
+                return false; 
+            }
             _cartItems.Add(new CartItem
             {
                 ProductId = product.Id,
@@ -89,6 +96,7 @@ public class CartService
 
         await SaveCartAsync();
         OnCartChanged?.Invoke();
+        return true;
     }
 
     public async Task RemoveFromCartAsync(int productId)
@@ -104,7 +112,7 @@ public class CartService
         }
     }
 
-    public async Task UpdateQuantityAsync(int productId, int quantity)
+    public async Task<bool> UpdateQuantityAsync(int productId, int quantity, uint? maxStock = null)
     {
         await InitializeAsync();
 
@@ -114,14 +122,22 @@ public class CartService
             if (quantity <= 0)
             {
                 await RemoveFromCartAsync(productId);
+                return true;
             }
             else
             {
+                // Check if quantity exceeds stock if maxStock is provided
+                if (maxStock.HasValue && quantity > maxStock.Value)
+                {
+                    return false; // Cannot update, exceeds stock
+                }
                 item.Quantity = quantity;
                 await SaveCartAsync();
                 OnCartChanged?.Invoke();
+                return true;
             }
         }
+        return false;
     }
 
     public async Task ClearCartAsync()

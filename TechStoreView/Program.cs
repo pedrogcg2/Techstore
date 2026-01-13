@@ -16,6 +16,7 @@ builder.Services.AddDbContext(builder.Configuration);
 builder.Services.AddRepositories();
 builder.Services.AddSingleton<UserStateService>();
 builder.Services.AddScoped<CartService>();
+builder.Services.AddScoped<PdfReportService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

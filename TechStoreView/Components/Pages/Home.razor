@@ -35,8 +35,14 @@
                         <MudText Typo="Typo.caption">@product.Brand</MudText>
                         <MudText Typo="Typo.h6" Class="mb-2">@product.Name</MudText>
                         <MudText Typo="Typo.body2" Class="mb-2">@product.Description</MudText>
-                        <MudText Typo="Typo.h5" Color="Color.Surface" Class="mb-1">R$ @product.Price</MudText>
-                        <MudText Typo="Typo.body2">Em estoque: @product.Stock</MudText>
+                        @if (product.Stock > 0)
+                        {
+                            <MudText Typo="Typo.h5" Color="Color.Surface" Class="mb-1">R$ @product.Price</MudText>
+                            <MudText Typo="Typo.body2">Em estoque: @product.Stock</MudText>
+                        }
+                        else {
+                            <MudText Typo="Typo.h5" Color="Color.Error" Class="mb-1">Sem Estoque</MudText>
+                        }
                     </MudCardContent>
                     <MudCardActions>
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="@(() => AddToCart(product))">Adicionar</MudButton>
@@ -73,7 +79,20 @@
 
     private async Task AddToCart(Product product)
     {
-        await CartService.AddToCartAsync(product);
-        Snackbar.Add($"{product.Name} adicionado ao carrinho!", Severity.Success);
+        if (product.Stock == 0)
+        {
+            Snackbar.Add($"{product.Name} está fora de estoque!", Severity.Error);
+            return;
+        }
+        
+        var success = await CartService.AddToCartAsync(product);
+        if (success)
+        {
+            Snackbar.Add($"{product.Name} adicionado ao carrinho!", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add($"Quantidade máxima de {product.Name} já no carrinho (estoque: {product.Stock})!", Severity.Warning);
+        }
     }
 }

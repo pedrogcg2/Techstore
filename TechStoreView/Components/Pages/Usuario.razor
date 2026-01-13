@@ -1,11 +1,16 @@
 @page "/Perfil"
 @using TechStoreModel.Models.Products
 @using TechStoreModel.Models.Categories.cs
+@using TechStoreModel.Models.Purchases
+@using Microsoft.JSInterop
 
 @inject UserStateService UserStateService;
 @inject IUserRepository UserRepository;
 @inject IProductRepository ProductRepository;
 @inject ICategoryRepository CategoryRepository;
+@inject IPurchaseRepository PurchaseRepository;
+@inject PdfReportService PdfReportService;
+@inject IJSRuntime JSRuntime;
 @inject NavigationManager NavigationManager;
 
 <PageTitle>Perfil</PageTitle>
@@ -46,6 +51,35 @@
                 </MudCard>
             </MudTabPanel>
 
+            <MudTabPanel Text="Minhas Compras" OnClick="LoadUserPurchases">
+                <MudTable Items="@UserPurchases" Hover="true" Breakpoint="Breakpoint.Sm" Loading="@_loadingUserPurchases" LoadingProgressColor="Color.Info">
+                    <ToolBarContent>
+                        <MudText Typo="Typo.h6">Histórico de Compras</MudText>
+                        <MudSpacer />
+                    </ToolBarContent>
+                    <HeaderContent>
+                        <MudTh>ID</MudTh>
+                        <MudTh>Produto</MudTh>
+                        <MudTh>Data</MudTh>
+                        <MudTh>Quantidade</MudTh>
+                        <MudTh>Preço Unit.</MudTh>
+                        <MudTh>Total</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="ID">@context.Id</MudTd>
+                        <MudTd DataLabel="Produto">
+                            @{
+                                var product = Products.FirstOrDefault(p => p.Id == context.ProductId);
+                                @(product?.Name ?? "N/A")
+                            }
+                        </MudTd>
+                        <MudTd DataLabel="Data">@context.PurchaseDate.ToString("dd/MM/yyyy HH:mm")</MudTd>
+                        <MudTd DataLabel="Quantidade">@context.Quantity</MudTd>
+                        <MudTd DataLabel="Preço Unit.">@context.Price.ToString("C")</MudTd>
+                        <MudTd DataLabel="Total">@((context.Price * context.Quantity).ToString("C"))</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudTabPanel>
             @if (UserStateService.CurrentUser.IsAdmin)
             {
                 <MudTabPanel Text="Gerenciar Produtos" OnClick="LoadProducts">
@@ -107,6 +141,108 @@
                             </MudTd>
                         </RowTemplate>
                     </MudTable>
+                </MudTabPanel>
+
+                <MudTabPanel Text="Gerenciar Compras" OnClick="LoadPurchases">
+                    <MudTable Items="@Purchases" Hover="true" Breakpoint="Breakpoint.Sm" Loading="@_loadingPurchases" LoadingProgressColor="Color.Info">
+                        <ToolBarContent>
+                            <MudText Typo="Typo.h6">Compras dos Clientes</MudText>
+                            <MudSpacer />
+                        </ToolBarContent>
+                        <HeaderContent>
+                            <MudTh>ID</MudTh>
+                            <MudTh>Cliente</MudTh>
+                            <MudTh>Produto</MudTh>
+                            <MudTh>Data</MudTh>
+                            <MudTh>Quantidade</MudTh>
+                            <MudTh>Preço Unit.</MudTh>
+                            <MudTh>Total</MudTh>
+                            <MudTh>Ações</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="ID">@context.Id</MudTd>
+                            <MudTd DataLabel="Cliente">
+                                @{
+                                    var user = Users.FirstOrDefault(u => u.Id == context.UserId);
+                                    @(user?.Name ?? "N/A")
+                                }
+                            </MudTd>
+                            <MudTd DataLabel="Produto">
+                                @{
+                                    var product = Products.FirstOrDefault(p => p.Id == context.ProductId);
+                                    @(product?.Name ?? "N/A")
+                                }
+                            </MudTd>
+                            <MudTd DataLabel="Data">@context.PurchaseDate.ToString("dd/MM/yyyy HH:mm")</MudTd>
+                            <MudTd DataLabel="Quantidade">@context.Quantity</MudTd>
+                            <MudTd DataLabel="Preço Unit.">@context.Price.ToString("C")</MudTd>
+                            <MudTd DataLabel="Total">@((context.Price * context.Quantity).ToString("C"))</MudTd>
+                            <MudTd DataLabel="Ações">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeletePurchase(context))" />
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </MudTabPanel>
+
+                <MudTabPanel Text="Relatórios">
+                    <MudPaper Class="pa-4">
+                        <MudText Typo="Typo.h5" Class="mb-4">Gerar Relatórios em PDF</MudText>
+                        
+                        <MudGrid>
+                            <MudItem xs="12" md="4">
+                                <MudCard>
+                                    <MudCardContent Style="min-height: 180px;">
+                                        <MudText Typo="Typo.h6" Class="mb-2">Compras por Usuário</MudText>
+                                        <MudText Typo="Typo.body2" Class="mb-4">Relatório de quantidade de compras por usuário em um período específico!</MudText>
+                                        <MudDateRangePicker Label="Selecione o período" @bind-DateRange="_purchasesByUserDateRange" />
+                                    </MudCardContent>
+                                    <MudCardActions>
+                                        <MudButton Variant="Variant.Filled" Color="Color.Primary" 
+                                                   StartIcon="@Icons.Material.Filled.PictureAsPdf" 
+                                                   OnClick="GeneratePurchasesByUserReport"
+                                                   FullWidth="true">
+                                            Gerar PDF
+                                        </MudButton>
+                                    </MudCardActions>
+                                </MudCard>
+                            </MudItem>
+
+                            <MudItem xs="12" md="4">
+                                <MudCard>
+                                    <MudCardContent Style="min-height: 180px;">
+                                        <MudText Typo="Typo.h6" Class="mb-2">Produtos Fora de Estoque</MudText>
+                                        <MudText Typo="Typo.body2" Class="mb-4">Relatório de produtos com estoque zerado!</MudText>
+                                    </MudCardContent>
+                                    <MudCardActions>
+                                        <MudButton Variant="Variant.Filled" Color="Color.Error" 
+                                                   StartIcon="@Icons.Material.Filled.PictureAsPdf" 
+                                                   OnClick="GenerateMissingStockReport"
+                                                   FullWidth="true">
+                                            Gerar PDF
+                                        </MudButton>
+                                    </MudCardActions>
+                                </MudCard>
+                            </MudItem>
+
+                            <MudItem xs="12" md="4">
+                                <MudCard>
+                                    <MudCardContent Style="min-height: 180px;">
+                                        <MudText Typo="Typo.h6" Class="mb-2">Vendas por Data</MudText>
+                                        <MudText Typo="Typo.body2" Class="mb-4">Relatório de valor total de vendas por dia em um período específico!</MudText>
+                                        <MudDateRangePicker Label="Selecione o período" @bind-DateRange="_purchasesByDateDateRange" />
+                                    </MudCardContent>
+                                    <MudCardActions>
+                                        <MudButton Variant="Variant.Filled" Color="Color.Success" 
+                                                   StartIcon="@Icons.Material.Filled.PictureAsPdf" 
+                                                   OnClick="GeneratePurchasesByDateReport"
+                                                   FullWidth="true">
+                                            Gerar PDF
+                                        </MudButton>
+                                    </MudCardActions>
+                                </MudCard>
+                            </MudItem>
+                        </MudGrid>
+                    </MudPaper>
                 </MudTabPanel>
             }
         </MudTabs>
@@ -193,11 +329,16 @@ else
     private string Name { get; set; }
     private string Address { get; set; }
 
-    // Admin properties
     private List<Product> Products = new();
     private List<Category> Categories = new();
     private bool _loadingProducts = false;
     private bool _loadingCategories = false;
+
+    private List<Purchase> Purchases = new();
+    private List<Purchase> UserPurchases = new();
+    private List<User> Users = new();
+    private bool _loadingPurchases = false;
+    private bool _loadingUserPurchases = false;
 
     private bool IsProductDialogVisible;
     private bool IsEditProduct;
@@ -206,6 +347,9 @@ else
     private bool IsCategoryDialogVisible;
     private bool IsEditCategory;
     private CategoryModel CurrentCategoryModel = new();
+
+    private DateRange? _purchasesByUserDateRange = new DateRange(DateTime.Now.AddMonths(-1), DateTime.Now);
+    private DateRange? _purchasesByDateDateRange = new DateRange(DateTime.Now.AddMonths(-1), DateTime.Now);
 
 
     protected override async Task OnInitializedAsync()
@@ -373,6 +517,77 @@ else
     {
         await CategoryRepository.Delete(category.Id);
         await LoadCategories();
+    }
+
+    private async Task LoadPurchases()
+    {
+        _loadingPurchases = true;
+        Purchases = await PurchaseRepository.GetAll();
+        Users = await UserRepository.GetAll();
+        _loadingPurchases = false;
+    }
+
+    private async Task LoadUserPurchases()
+    {
+        _loadingUserPurchases = true;
+        UserPurchases = await PurchaseRepository.GetByUserId(UserStateService.CurrentUser.Id);
+        _loadingUserPurchases = false;
+    }
+
+    private async Task DeletePurchase(Purchase purchase)
+    {
+        var isDeleted = await PurchaseRepository.Delete(purchase.Id);
+        if (isDeleted)
+        {
+            Purchases.Remove(purchase);
+        }
+    }
+
+    private async Task GeneratePurchasesByUserReport()
+    {
+        if (_purchasesByUserDateRange?.Start == null || _purchasesByUserDateRange?.End == null)
+            return;
+
+        var data = await PurchaseRepository.GetPurchasesByUserReport(
+            _purchasesByUserDateRange.Start.Value, 
+            _purchasesByUserDateRange.End.Value);
+        
+        var pdfBytes = PdfReportService.GeneratePurchasesByUserReport(
+            data, 
+            _purchasesByUserDateRange.Start.Value, 
+            _purchasesByUserDateRange.End.Value);
+        
+        await DownloadPdf(pdfBytes, $"Compras_por_Usuario_{DateTime.Now:yyyyMMdd}.pdf");
+    }
+
+    private async Task GenerateMissingStockReport()
+    {
+        var products = await ProductRepository.GetMissingStockProducts();
+        var pdfBytes = PdfReportService.GenerateMissingStockReport(products);
+        await DownloadPdf(pdfBytes, $"Produtos_Fora_Estoque_{DateTime.Now:yyyyMMdd}.pdf");
+    }
+
+    private async Task GeneratePurchasesByDateReport()
+    {
+        if (_purchasesByDateDateRange?.Start == null || _purchasesByDateDateRange?.End == null)
+            return;
+
+        var data = await PurchaseRepository.GetPurchasesByDateReport(
+            _purchasesByDateDateRange.Start.Value, 
+            _purchasesByDateDateRange.End.Value);
+        
+        var pdfBytes = PdfReportService.GeneratePurchasesByDateReport(
+            data, 
+            _purchasesByDateDateRange.Start.Value, 
+            _purchasesByDateDateRange.End.Value);
+        
+        await DownloadPdf(pdfBytes, $"Vendas_por_Data_{DateTime.Now:yyyyMMdd}.pdf");
+    }
+
+    private async Task DownloadPdf(byte[] pdfBytes, string fileName)
+    {
+        var base64 = Convert.ToBase64String(pdfBytes);
+        await JSRuntime.InvokeVoidAsync("downloadFile", fileName, base64);
     }
 
     public class ProductModel

@@ -56,4 +56,13 @@ public class ProductRepository : IProductRepository
         await context.SaveChangesAsync();
         return true;
     }
+
+    public async Task<List<Product>> GetMissingStockProducts()
+    {
+        await using var context = await _dbContextFactory.CreateDbContextAsync();
+        return await context.Set<Product>()
+            .Include(p => p.Category)
+            .Where(p => p.Stock == 0)
+            .ToListAsync();
+    }
 }
