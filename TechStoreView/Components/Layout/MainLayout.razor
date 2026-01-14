@@ -1,9 +1,12 @@
 ﻿@using TechStore.Services
+@using TechStoreModel.Models.Products
 @inherits LayoutComponentBase
 
 @inject UserStateService UserStateService;
 @inject CartService CartService;
 @inject NavigationManager Nav;
+@inject IProductRepository ProductRepository;
+@inject ISnackbar Snackbar;
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode"/>
 <MudPopoverProvider/>
@@ -13,8 +16,34 @@
     <MudAppBar Elevation="1" Class="d-flex justify-end">
         <MudButton Variant="Variant.Text" Href="/">TECHSTORE</MudButton>
         <MudSpacer/>
-        <MudAutocomplete ShrinkLabel Placeholder="Buscar produtos..." @bind-Value="ProductSearchText"
-                         AdornmentIcon="@Icons.Material.Filled.Search"/>
+        <MudAutocomplete T="Product" 
+                         @bind-Value="SelectedProduct"
+                         SearchFunc="SearchProducts" 
+                         ToStringFunc="@(p => p?.Name ?? string.Empty)"
+                         Placeholder="Buscar produtos..." 
+                         AdornmentIcon="@Icons.Material.Filled.Search"
+                         ShowProgressIndicator="true"
+                         ResetValueOnEmptyText="true"
+                         CoerceText="false"
+                         CoerceValue="false">
+            <ItemTemplate Context="product">
+                <MudGrid>
+                    <MudItem xs="8">
+                        <MudText Typo="Typo.body2">@product.Name</MudText>
+                        <MudText Typo="Typo.caption">@product.Category?.Name - Stock: @product.Stock</MudText>
+                    </MudItem>
+                    <MudItem xs="4" Class="d-flex justify-end align-center">
+                        <MudButton Size="Size.Small" 
+                                   Variant="Variant.Filled" 
+                                   Color="Color.Primary"
+                                   OnClick="@(() => AddToCartFromSearch(product))"
+                                   StartIcon="@Icons.Material.Filled.AddShoppingCart">
+                            Adicionar
+                        </MudButton>
+                    </MudItem>
+                </MudGrid>
+            </ItemTemplate>
+        </MudAutocomplete>
         <MudSpacer/>
         <MudItem Class="d-flex flex-row gap-2">
             <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Outlined.ShoppingCart" Href="/Carrinho">@CartText</MudButton>
@@ -54,7 +83,7 @@
 
 @code {
     private readonly bool _isDarkMode = true;
-    private string ProductSearchText { get; set; } = String.Empty;
+    private Product? SelectedProduct { get; set; }
     private string CartText => $"Carrinho {_cartCount}";
     private int _cartCount = 0;
     private MudTheme? _theme = null;
@@ -118,12 +147,34 @@
         OverlayLight = "#1e1e2d80",
     };
 
+    private async Task<IEnumerable<Product>> SearchProducts(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 2)
+            return Array.Empty<Product>();
+
+        return await ProductRepository.SearchByName(value);
+    }
+
+    private async Task AddToCartFromSearch(Product product)
+    {
+        var success = await CartService.AddToCartAsync(product, 1);
+        if (success)
+        {
+            Snackbar.Add($"{product.Name} adicionado ao carrinho!", Severity.Success);
+            SelectedProduct = null;
+        }
+        else
+        {
+            Snackbar.Add($"Não foi possível adicionar {product.Name}. Estoque insuficiente.", Severity.Warning);
+        }
+    }
+
     private void Logout()
     {
         if (!UserStateService.HasUser)
             return;
         UserStateService.CurrentUser = null;
-        _ = CartService.RefreshCartAsync(); // Refresh cart for guest user
+        _ = CartService.RefreshCartAsync();
         Nav.NavigateTo("/");
     }
 

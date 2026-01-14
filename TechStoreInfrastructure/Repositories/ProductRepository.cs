@@ -65,4 +65,14 @@ public class ProductRepository : IProductRepository
             .Where(p => p.Stock == 0)
             .ToListAsync();
     }
+
+    public async Task<List<Product>> SearchByName(string searchText)
+    {
+        await using var context = await _dbContextFactory.CreateDbContextAsync();
+        return await context.Set<Product>()
+            .Include(p => p.Category)
+            .Where(p => p.Stock > 0 && EF.Functions.ILike(p.Name, $"%{searchText}%"))
+            .Take(10)
+            .ToListAsync();
+    }
 }
